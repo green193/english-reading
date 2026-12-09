@@ -103,6 +103,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 .mcal .d.fut{opacity:.45}
 .mcal .d i{position:absolute;top:4px;right:6px;font-style:normal;color:var(--coral);font-size:14px}
 .mcal .d.on i{color:#ffd2c7}
+.mcal .d b.wr{position:absolute;bottom:3px;right:6px;font-size:13px;color:var(--coral)}.mcal .d.on b.wr{color:#ffd2c7}
 .calhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .calhd h2{font-size:22px}
 .cheer .big{font-size:clamp(44px,8vw,72px)}
@@ -146,7 +147,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 <header>
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h1>하루 몇 쪽 영어 독서</h1><div id="inst"></div></div>
   <p>저작권이 끝난 영어 고전과 비즈니스 영어 책을 골라, 정한 만큼 읽고, 단어를 챙기세요.</p>
-  <nav id="nav"><a href="#library">서재</a><a href="#today">오늘 읽기</a><a href="#words">단어장</a><a href="#speak">말하기</a><a href="#drill">통역 연습장</a><a href="#log">기록</a></nav>
+  <nav id="nav"><a href="#library">서재</a><a href="#today">오늘 읽기</a><a href="#words">단어장</a><a href="#speak">말하기</a><a href="#drill">통역 연습장</a><a href="#write">쓰기</a><a href="#log">기록</a></nav>
 </header>
 <div id="tbar" class="hide" role="timer"></div>
 
@@ -165,6 +166,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 <section id="v-words" class="band hide"></section>
 <section id="v-speak" class="band hide"></section>
 <section id="v-drill" class="band hide"></section>
+<section id="v-write" class="band hide"></section>
 <section id="v-log" class="band hide"></section>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -196,18 +198,18 @@ const readCount=id=>S.books[id]?Object.keys(S.books[id].read).length:0;
 /* ---------- calendar ---------- */
 function dayStats(){const byDay={};let total=0;for(const st of Object.values(S.books))for(const d of Object.values(st.read)){byDay[d]=(byDay[d]||0)+1;total++}
   let streak=0;const d=new Date();if(!byDay[today()])d.setDate(d.getDate()-1);while(byDay[dstr(d)]){streak++;d.setDate(d.getDate()-1)}
-  const qd={};for(const k of Object.keys(S.quiz||{}))qd[k.split('|')[0]]=1;return{byDay,total,streak,qd}}
+  const qd={};for(const k of Object.keys(S.quiz||{}))qd[k.split('|')[0]]=1;const wd={};for(const [k,v] of Object.entries(S.write?.days||{}))if(v.done)wd[k]=1;return{byDay,total,streak,qd,wd}}
 let calM=null;
-function renderCal(){const {byDay,streak,qd}=dayStats();const now=new Date();if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);
+function renderCal(){const {byDay,streak,qd,wd}=dayStats();const now=new Date();if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);
   const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=today();
   let cells=['일','월','화','수','목','금','토'].map(x=>`<div class="h">${x}</div>`).join(''),days=0,pages=0;
   for(let i=0;i<first;i++)cells+='<div></div>';
   for(let d=1;d<=n;d++){const k=dstr(new Date(y,m,d)),c=byDay[k]||0;if(c){days++;pages+=c}
-    cells+=`<div class="d${c?' on':''}${k===t?' td':''}${k>t?' fut':''}" title="${k}${c?' · '+c+'쪽':''}${qd[k]?' · 퀴즈 완료':''}"><span>${d}</span>${c?`<small>${c}쪽</small>`:''}${qd[k]?'<i aria-label="퀴즈 완료">★</i>':''}</div>`}
+    cells+=`<div class="d${c?' on':''}${k===t?' td':''}${k>t?' fut':''}" title="${k}${c?' · '+c+'쪽':''}${qd[k]?' · 퀴즈 완료':''}${wd[k]?' · 쓰기 완료':''}"><span>${d}</span>${c?`<small>${c}쪽</small>`:''}${qd[k]?'<i aria-label="퀴즈 완료">★</i>':''}${wd[k]?'<b class="wr" aria-label="쓰기 완료">✎︎</b>':''}</div>`}
   const isNow=y===now.getFullYear()&&m===now.getMonth(),readToday=!!byDay[t];
   const msg=!streak?'오늘 첫 칸을 채워 보세요. 한 쪽이라도 좋아요.':readToday?`${streak}일 연속으로 읽었어요. 내일도 이어가요!`:`어제까지 ${streak}일 연속! 오늘 읽으면 ${streak+1}일이 돼요.`;
   $('#cal').innerHTML=`<div><div class="calhd"><button id="cprev" aria-label="이전 달">◀</button><h2>${y}년 ${m+1}월 독서 달력</h2><button id="cnext" aria-label="다음 달" ${isNow?'disabled':''}>▶</button></div>
-    <div class="mcal">${cells}</div><p class="note" style="margin:8px 0 0">파란 칸은 읽은 날(숫자는 쪽수), ★는 퀴즈까지 마친 날이에요.</p></div>
+    <div class="mcal">${cells}</div><p class="note" style="margin:8px 0 0">파란 칸은 읽은 날(숫자는 쪽수), ★는 퀴즈까지 마친 날, ✎︎는 쓰기를 한 날이에요.</p></div>
     <div class="card cheer"><div class="note">연속 독서</div><div class="big">${streak}일</div><p style="margin:6px 0 12px;font-weight:600">${msg}</p>
     <div class="note">${m+1}월: ${days}일 참여 · ${pages}쪽 읽음</div>${S.cur?`<div class="row"><button class="pri" id="go2">${readToday?'오늘 읽기 이어서':'오늘 읽기 시작'}</button></div>`:''}</div>`;
 }
@@ -562,6 +564,90 @@ Return ONLY JSON: {"score": 0-100 integer, "pass": true if score >= 80, "feedbac
 $('#v-drill').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-db]')){e.preventDefault();$('#dchk')?.click()}});
 function renderDrillNew(){DR.edit=false;const d=drillState();d.cur='__new';renderDrill()}
 
+/* ---------- daily writing ---------- */
+const WTOP=[
+ ['Introduce yourself to a new client in an email.','새 고객에게 보내는 자기소개 이메일','I am writing to introduce myself / I look forward to working with you'],
+ ['Describe your typical workday.','나의 평범한 하루 일과','I usually start my day by / After lunch, I'],
+ ['Write a short email asking to reschedule a meeting.','회의 일정 변경을 요청하는 짧은 이메일','Would it be possible to move / I apologize for any inconvenience'],
+ ['What is one skill you want to improve this year, and why?','올해 키우고 싶은 능력 하나와 그 이유','I would like to get better at / This will help me'],
+ ['Explain your job to someone who has never heard of it.','내 일을 처음 듣는 사람에게 설명하기','In simple terms, my job is to / The most important part is'],
+ ['Thank a coworker for their help on a project.','프로젝트를 도와준 동료에게 감사 인사','I really appreciate your help with / It made a big difference'],
+ ['Describe a product you use every day and why you like it.','매일 쓰는 제품과 좋아하는 이유','What I like most about it is / It saves me time because'],
+ ['Write a short complaint to a store about a late delivery.','배송 지연에 대한 정중한 항의','I am writing to let you know / Could you please check'],
+ ['What makes a good team leader?','좋은 팀 리더의 조건','A good leader should / For example,'],
+ ['Summarize what you read today in three sentences.','오늘 읽은 내용을 세 문장으로 요약','The main point was / What surprised me was'],
+ ['Write a message declining an invitation politely.','초대를 정중하게 거절하는 메시지','Thank you for inviting me, but / I hope we can'],
+ ['Describe a mistake you made at work and what you learned.','일하다 한 실수와 배운 점','Looking back, I should have / Now I always'],
+ ['Pitch a simple business idea in a few sentences.','간단한 사업 아이디어 소개','The problem is / My idea is to / Customers would'],
+ ['What do you do to manage stress?','스트레스를 관리하는 나만의 방법','When I feel stressed, I / It helps me to'],
+ ['Write a follow-up email after a meeting.','회의 후 후속 이메일','Thank you for your time today / As discussed, / Next steps are'],
+ ['Compare working from home and working in an office.','재택근무와 사무실 근무 비교','On the one hand, / On the other hand, / Overall,'],
+ ['Describe your favorite place in your city.','우리 동네에서 가장 좋아하는 곳','It is located / What makes it special is'],
+ ['Write a short update to your manager about a task.','상사에게 업무 진행 상황 보고','Just a quick update on / So far, / I expect to finish by'],
+ ['What advice would you give to a new employee?','신입 사원에게 해 줄 조언','My advice would be to / Don\'t be afraid to'],
+ ['Describe a recent purchase and whether it was worth it.','최근에 산 물건, 돈값을 했나','I recently bought / It was worth it because'],
+ ['Write an email asking a colleague for feedback.','동료에게 피드백을 요청하는 이메일','Could you take a look at / I would appreciate any comments on'],
+ ['What is a trend you notice in your industry?','내 업계에서 눈에 띄는 변화','More and more companies are / This means that'],
+ ['Plan a weekend for a visitor to Korea.','한국에 온 손님을 위한 주말 계획','On Saturday morning, we could / I would recommend'],
+ ['Write a short self-review of your week.','이번 주 나에 대한 짧은 평가','This week I managed to / Next week I want to'],
+ ['Explain how to do something you are good at.','내가 잘하는 일 하는 방법 설명','First, / Then, / Finally,'],
+ ['Write a message congratulating a client on their success.','고객의 성과를 축하하는 메시지','Congratulations on / It is great to see'],
+ ['What would you change about your company or school?','회사나 학교에서 바꾸고 싶은 점','If I could change one thing, / This would help'],
+ ['Describe a negotiation you had, at work or in daily life.','일이나 생활에서 했던 협상','We disagreed about / In the end, we agreed to'],
+ ['Write a short out-of-office message.','부재중 자동 응답 메시지','I am out of the office until / For urgent matters, please contact'],
+ ['What is your goal for next month, and how will you reach it?','다음 달 목표와 실천 방법','My goal is to / To do this, I will']];
+const WGOAL=[[3,'3문장','처음이라면 가볍게'],[50,'50단어','5문장 정도'],[80,'80단어','짧은 이메일 한 통'],[120,'120단어','한 문단']];
+let WR={busy:false,alt:0};
+function wState(){S.write=S.write||{goal:50,days:{}};S.write.days=S.write.days||{};return S.write}
+function dayIdx(){const t=new Date();return Math.floor(new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime()/864e5)}
+function todayTopic(){const w=wState(),e=w.days[today()];if(e&&e.topic)return e.topic;const x=WTOP[(dayIdx()+WR.alt)%WTOP.length];return{en:x[0],ko:x[1],hint:x[2]}}
+const wcount=t=>(t.match(/[A-Za-z0-9'’-]+/g)||[]).length,scount=t=>(t.match(/[^.!?]+[.!?]+/g)||[]).length+(/[A-Za-z][^.!?]*$/.test(t.trim())?1:0);
+function renderWrite(){const w=wState(),k=today(),e=w.days[k]||{},tp=todayTopic(),text=e.text||'',g=w.goal||50;
+  const cur=g===3?scount(text):wcount(text),pct=Math.min(100,cur/g*100),fb=e.fb;
+  const days=Object.keys(w.days).filter(d=>w.days[d].done).sort();let streak=0;{const d=new Date();if(!w.days[today()]?.done)d.setDate(d.getDate()-1);while(w.days[dstr(d)]?.done){streak++;d.setDate(d.getDate()-1)}}
+  $('#v-write').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end"><div><h2 style="font-size:26px">매일 쓰기</h2><p class="note" style="margin:4px 0 0">하루 한 주제, 정한 분량만 쓰면 끝이에요. 다 쓰면 Claude가 고쳐 줘요.</p></div>
+    <div class="note">연속 ${streak}일 · 지금까지 ${days.length}편</div></div>
+    <div class="card" style="margin-top:16px"><div class="note">${k} 오늘의 주제</div><h2 style="font-family:Literata,Georgia,serif;margin:6px 0">${esc(tp.en)}</h2><p style="margin:0">${esc(tp.ko)}</p>
+     ${tp.hint?`<p class="note" style="margin:8px 0 0">써 볼 표현: <i style="font-family:Literata,serif">${esc(tp.hint)}</i></p>`:''}
+     ${e.done?'':`<div class="row"><button class="chip" id="wother">다른 주제</button>${sample&&S.cur?'<button class="chip" id="wbook">오늘 읽은 책으로 주제 만들기</button>':''}</div>`}</div>
+    <div class="row" style="margin-top:16px"><span style="font-weight:600">하루 분량</span>${WGOAL.map(([n,l,h])=>`<button class="chip${n===g?' done':''}" data-wg="${n}" title="${h}">${l}</button>`).join('')}<span class="note">${esc((WGOAL.find(x=>x[0]===g)||[])[2]||'')}</span></div>
+    <textarea id="wtext" rows="8" ${e.done?'readonly':''} placeholder="Start writing here. 완벽하지 않아도 괜찮아요." style="width:100%;margin-top:10px;font:18px/1.7 Literata,Georgia,serif;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)">${esc(text)}</textarea>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="prog" style="flex:1 1 200px"><i id="wbar" style="width:${pct}%"></i></div><span class="note" id="wcnt">${cur} / ${g}${g===3?'문장':'단어'}</span></div>
+    <div class="row">${e.done?`<button id="wedit">고쳐 쓰기</button>`:`<button class="pri" id="wdone" ${cur>=g?'':'disabled'}>${sample?'다 썼어요, 첨삭 받기':'다 썼어요'}</button>`}${e.done&&sample&&!fb?`<button class="pri" id="wfb" ${WR.busy?'disabled':''}>${WR.busy?'첨삭 중…':'첨삭 받기'}</button>`:''}</div>
+    ${WR.busy?'<p class="note">Claude가 글을 읽고 있어요…</p>':''}
+    ${fb?`<div class="card" style="margin-top:16px"><h2>첨삭</h2><p style="margin:6px 0 12px;font-weight:600">${esc(fb.cheer)}</p>
+      <p style="margin:0 0 4px;font-weight:600">고친 글</p><p style="margin:0;font:17px/1.7 Literata,Georgia,serif">${esc(fb.fixed)}</p>
+      ${fb.edits.length?`<p style="margin:14px 0 4px;font-weight:600">고친 부분</p><table class="stack"><thead><tr><th>내가 쓴 것</th><th>고친 것</th><th>이유</th></tr></thead><tbody>${fb.edits.map(x=>`<tr><td><span class="czr no">${esc(x.from)}</span></td><td><span class="czr ok">${esc(x.to)}</span></td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table>`:''}
+      ${fb.better.length?`<p style="margin:14px 0 4px;font-weight:600">이렇게도 써 보세요</p><ul style="margin:0;padding-left:20px">${fb.better.map(x=>`<li><i style="font-family:Literata,serif">${esc(x.en)}</i> <span class="note">${esc(x.ko)}</span></li>`).join('')}</ul>
+        <div class="row"><button id="wsave">이 표현들 통역 연습장에 저장</button></div>`:''}</div>`:''}
+    <h2 style="font-size:22px;margin:28px 0 10px">지난 글</h2>${days.filter(d=>d!==k).length?days.filter(d=>d!==k).reverse().slice(0,30).map(d=>{const x=w.days[d];return `<details class="card" style="margin-bottom:10px;padding:14px 18px"><summary style="cursor:pointer"><b>${esc(d)}</b> · ${esc(x.topic?.en||'')} <span class="note">${wcount(x.text||'')}단어</span></summary><p style="font:17px/1.7 Literata,Georgia,serif;white-space:pre-wrap">${esc(x.text||'')}</p>${x.fb?`<p class="note" style="margin:0">고친 글</p><p style="font:16px/1.7 Literata,Georgia,serif;margin-top:4px">${esc(x.fb.fixed)}</p>`:''}</details>`}).join(''):'<div class="empty">오늘 글을 마치면 여기에 차곡차곡 쌓여요.</div>'}`;
+}
+function wSaveText(){const w=wState(),k=today(),t=$('#wtext');if(!t||t.readOnly)return;const e=w.days[k]=w.days[k]||{};e.text=t.value;e.topic=e.topic||todayTopic()}
+let wT=null;
+$('#v-write').addEventListener('input',e=>{if(e.target.id!=='wtext')return;const w=wState(),g=w.goal||50,v=e.target.value,c=g===3?scount(v):wcount(v);
+  $('#wcnt').textContent=`${c} / ${g}${g===3?'문장':'단어'}`;$('#wbar').style.width=Math.min(100,c/g*100)+'%';const b=$('#wdone');if(b)b.disabled=c<g;
+  clearTimeout(wT);wT=setTimeout(()=>{wSaveText();save()},1200)});
+async function wFeedback(){const w=wState(),e=w.days[today()];if(!e||!sample)return;WR.busy=true;renderWrite();
+  try{const r=await sample.json(`You are a kind, precise English writing coach for a Korean adult learning business English. Topic: "${e.topic.en}".
+Learner's text:
+${e.text}
+Correct grammar, word choice and naturalness while keeping their meaning and voice. Explain in Korean.
+Return ONLY JSON: {"cheer": one warm Korean sentence about what they did well, "fixed": the full corrected text, "edits": [up to 6 {"from": original phrase, "to": corrected phrase, "why": short Korean reason}], "better": [2-3 {"en": a more natural or more business-like sentence they could use next time, "ko": Korean meaning}]}`,{modelTier:'default',cache:false});
+    const A=x=>Array.isArray(x)?x:[];e.fb={cheer:String(r.cheer||''),fixed:String(r.fixed||''),edits:A(r.edits).slice(0,6).map(x=>({from:String(x.from||''),to:String(x.to||''),why:String(x.why||'')})),better:A(r.better).slice(0,3).map(x=>({en:String(x.en||''),ko:String(x.ko||'')}))};save()}
+  catch(x){toast(x&&x.code==='rate_limited'?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':'첨삭을 받지 못했어요. 다시 시도해 주세요.')}
+  WR.busy=false;renderWrite()}
+$('#v-write').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const w=wState(),k=today();
+  if(t.dataset.wg){wSaveText();w.goal=+t.dataset.wg;save();renderWrite();return}
+  if(t.id==='wother'){wSaveText();WR.alt++;const x=WTOP[(dayIdx()+WR.alt)%WTOP.length];(w.days[k]=w.days[k]||{}).topic={en:x[0],ko:x[1],hint:x[2]};save();renderWrite();return}
+  if(t.id==='wbook'){const b=book(S.cur);t.disabled=true;t.textContent='주제 만드는 중…';
+    try{const r=await sample.json(`Suggest one short English writing prompt for a Korean business English learner, inspired by the book "${b.title}" by ${b.author} (they are reading it now). It should be answerable in 3-6 sentences from personal opinion or experience, no plot knowledge needed. Return ONLY JSON {"en": prompt, "ko": Korean summary of the prompt, "hint": 2 useful English sentence starters separated by " / "}`,{modelTier:'quick',cache:false});
+      wSaveText();(w.days[k]=w.days[k]||{}).topic={en:String(r.en||''),ko:String(r.ko||''),hint:String(r.hint||'')};save()}catch(x){toast('주제를 만들지 못했어요')}renderWrite();return}
+  if(t.id==='wdone'){wSaveText();w.days[k].done=true;w.days[k].at=Date.now();save();toast('오늘 쓰기 완료! 달력에 ✎︎가 찍혔어요');renderWrite();if(sample)wFeedback();return}
+  if(t.id==='wfb'){wFeedback();return}
+  if(t.id==='wedit'){w.days[k].done=false;w.days[k].fb=null;save();renderWrite();return}
+  if(t.id==='wsave'){const fb=w.days[k]?.fb;if(fb)fb.better.forEach(x=>addPair('쓰기에서 모은 표현',x.en,x.ko));toast('통역 연습장 ‘쓰기에서 모은 표현’에 저장했어요');return}
+});
+
 /* ---------- vocab ---------- */
 function renderWords(){
   const el=$('#v-words'),list=Object.entries(S.vocab).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
@@ -666,7 +752,7 @@ function hookDict(d){DICT=d;d.onPartial(({text})=>{if(micT)micT.inp.value=(micBa
   if(!$('#v-speak').classList.contains('hide')){paintRA();paintTalk()}}
 
 /* ---------- routing ---------- */
-const VIEWS={library:renderLibrary,today:renderToday,words:renderWords,speak:renderSpeak,drill:renderDrill,log:renderLog};
+const VIEWS={library:renderLibrary,today:renderToday,words:renderWords,speak:renderSpeak,drill:renderDrill,write:renderWrite,log:renderLog};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'library';
   for(const k in VIEWS)$('#v-'+k).classList.toggle('hide',k!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   if(v==='today')viewPage=null;VIEWS[v]()}
