@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하루 몇 쪽 영어 독서</title>
+<meta name="claude:search" content="저작권이 끝난 영어 고전 소설을 골라 하루에 읽을 쪽수를 정하고, 오늘 읽을 페이지를 앱 안에서 읽으며 주요 단어와 한국어 뜻을 보고, 하루 목표를 마치면 퀴즈로 마무리하는 영어 독서 체크 앱입니다. 첫 화면에 읽은 날을 표시하는 월별 독서 달력과 책장처럼 늘어선 책 목록이 있고, 단어장과 퀴즈 기록도 있습니다. 영어 원서 읽기 습관 트래커, 단어장, 리딩 로그라고도 부를 수 있습니다.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","menu-bar"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,800&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<style>
+/* VOICE: 조용한 공부 습관 도구, 다정하지만 군더더기 없이
+   IDEA: 도서관 대출 카드와 책등이 늘어선 서가
+   PICTURE: 색이 다른 책등이 늘어선 책장, 고르면 오늘 읽을 지면이 펼쳐짐
+   COLOUR and TYPE: 흰 바탕, 제본 청색 주조, 산호색 강조 / 본문 Literata, UI Noto Sans KR
+   LAYOUT: 상단 탭, 본문 왼쪽 + 단어 패널 오른쪽, 600px 이하에서 세로로 쌓기 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12141c);--ink:light-dark(#1b1d29,#eceef5);--mute:light-dark(#5d6275,#a3a9bd);--soft:light-dark(#eef1fb,#1c2030);--line:light-dark(#d9ddeb,#2c3146);--blue:light-dark(#2340b8,#8fa3ff);--blueInk:light-dark(#ffffff,#0f1430);--coral:light-dark(#e5482b,#ff7a5e);--paper:light-dark(#ffffff,#181b26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 16px;cursor:pointer}
+button.pri{background:var(--blue);color:var(--blueInk);border-color:var(--blue);font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--paper);color:var(--ink)}
+a{color:var(--blue)}
+header{background:var(--blue);color:var(--blueInk);padding:18px max(5vw,16px) 0}
+header h1{font:800 clamp(24px,3.4vw,34px)/1.1 "Noto Sans KR",sans-serif}
+header p{margin:4px 0 14px;opacity:.85;font-size:15px}
+#inst button{background:#fff;color:#2340b8;border-color:#fff;font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:inherit;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.note{color:var(--mute);font-size:14px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;align-items:end;padding-bottom:18px;border-bottom:10px solid var(--line)}
+.spine{position:relative;text-align:left;border:0;border-radius:6px 6px 2px 2px;padding:16px 14px 14px;color:#fff;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.08) 12%,rgba(0,0,0,0) 20%),var(--c);display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.12);transition:transform .2s}
+.spine:hover{transform:translateY(-6px)}
+.spine b{font:800 18px/1.2 Literata,Georgia,serif}
+.spine small{opacity:.9;font-size:13px;line-height:1.35}
+.spine .lv{align-self:flex-start;background:rgba(255,255,255,.22);border-radius:99px;padding:1px 10px;font-size:13px}
+.spine .bar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:6px;overflow:hidden}
+.spine .bar i{display:block;height:100%;background:#fff}
+.spine.cur{outline:4px solid var(--coral);outline-offset:3px}
+.plan{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:28px;align-items:start}
+.card{background:var(--soft);border-radius:14px;padding:20px}
+.card h2{font-size:22px;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.row label{font-weight:600}
+.row input[type=number]{width:90px}
+.today{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:clamp(18px,3vw,40px);box-shadow:6px 6px 0 var(--soft)}
+.sheet .pno{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.text{font:18px/1.75 Literata,Georgia,serif;max-width:68ch}
+.text p{margin:0 0 1em}
+.text mark{background:color-mix(in srgb,var(--coral) 22%,transparent);color:inherit;border-radius:3px;padding:0 2px;cursor:pointer}
+.text mark.hot{background:var(--coral);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px}
+.chip.done{background:var(--blue);color:var(--blueInk);border-color:var(--blue)}
+.chip.now{outline:2px solid var(--coral)}
+.prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--blue)}
+.words{position:sticky;top:12px}
+.w{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+.w h3{font:700 18px/1.3 Literata,Georgia,serif}
+.w h3 small{font:400 13px "Noto Sans KR",sans-serif;color:var(--mute);margin-left:6px}
+.w .ko{grid-column:1;font-weight:600}
+.w .en,.w .ex{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.w .ex{font-style:italic;font-family:Literata,Georgia,serif}
+.star{min-height:40px;min-width:44px;padding:0 10px;grid-row:1/3;grid-column:2;font-size:14px}
+.star.on{background:var(--coral);border-color:var(--coral);color:#fff}
+.big{font:800 clamp(28px,5vw,44px)/1 "Noto Sans KR",sans-serif;color:var(--blue)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:520px}
+.cal div{aspect-ratio:1;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:13px;color:var(--mute)}
+.cal div.r1{background:color-mix(in srgb,var(--blue) 35%,var(--soft));color:var(--ink)}
+.cal div.r2{background:var(--blue);color:var(--blueInk);font-weight:700}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.empty{padding:28px;text-align:center;color:var(--mute);background:var(--soft);border-radius:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.hide{display:none!important}
+#tbar{position:sticky;top:0;z-index:5;background:var(--coral);color:#fff;padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#tbar b{font:800 28px/1 "Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tbar button{background:transparent;color:#fff;border-color:rgba(255,255,255,.7);min-height:40px}
+#tbar .tp{flex:1 1 160px;height:8px;background:rgba(255,255,255,.35);border-radius:4px;overflow:hidden}#tbar .tp i{display:block;height:100%;background:#fff}
+.alarm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin:-8px 0 32px}
+.alarm input[type=time]{width:140px}
+.sw{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;min-height:44px}.sw input{width:22px;height:22px;min-height:0}
+@media(max-width:820px){.alarm{grid-template-columns:minmax(0,1fr)}}
+.calwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center;margin-bottom:32px}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.mcal .h{font-size:13px;color:var(--mute);text-align:center}
+.mcal .d{position:relative;min-height:54px;border-radius:10px;background:var(--soft);padding:6px 8px;font-size:14px;display:flex;flex-direction:column;justify-content:space-between}
+.mcal .d small{font-size:12px;opacity:.9}
+.mcal .d.on{background:var(--blue);color:var(--blueInk);font-weight:700}
+.mcal .d.td{outline:2px solid var(--coral);outline-offset:1px}
+.mcal .d.fut{opacity:.45}
+.mcal .d i{position:absolute;top:4px;right:6px;font-style:normal;color:var(--coral);font-size:14px}
+.mcal .d.on i{color:#ffd2c7}
+.calhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calhd h2{font-size:22px}
+.cheer .big{font-size:clamp(44px,8vw,72px)}
+.qz{border:2px solid var(--coral);border-radius:14px;padding:20px;margin:14px 0;background:var(--paper)}
+.qz h2{font-size:22px}
+.q{border-top:1px solid var(--line);padding:14px 0}
+.q p{margin:0 0 8px;font-weight:600}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:8px 14px;height:auto}
+.opt.ok{background:var(--blue);color:var(--blueInk);border-color:var(--blue)}
+.opt.no{background:var(--coral);color:#fff;border-color:var(--coral)}
+.opt:disabled{opacity:1;cursor:default}.opt:disabled:not(.ok):not(.no){opacity:.6}
+.why{font-size:14px;color:var(--mute);margin-top:6px}
+.czl{font:18px/2.1 Literata,Georgia,serif}
+.czl input.cz{min-height:36px;padding:0 6px;font:17px Literata,Georgia,serif;border:0;border-bottom:2px solid var(--blue);border-radius:4px 4px 0 0;background:var(--soft)}
+.czr{padding:0 4px;border-radius:4px}.czr.ok{background:var(--blue);color:var(--blueInk)}.czr.no{background:var(--coral);color:#fff;text-decoration:line-through}
+@media(max-width:820px){.calwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.mcal .d{min-height:44px;padding:4px 5px;font-size:13px}.mcal .d small{font-size:11px}}
+@media(max-width:820px){.plan,.today{grid-template-columns:minmax(0,1fr)}.words{position:static}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}.text{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.spine{transition:none}.spine:hover{transform:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h1>하루 몇 쪽 영어 독서</h1><div id="inst"></div></div>
+  <p>저작권이 끝난 영어 고전을 골라, 정한 만큼 읽고, 단어를 챙기세요.</p>
+  <nav id="nav"><a href="#library">서재</a><a href="#today">오늘 읽기</a><a href="#words">단어장</a><a href="#log">기록</a></nav>
+</header>
+<div id="tbar" class="hide" role="timer"></div>
+
+<main>
+<section id="v-library" class="band">
+  <div class="calwrap" id="cal"></div>
+  <div class="alarm" id="alarm"></div>
+  <h2 style="font-size:26px;margin-bottom:6px">책을 고르세요</h2>
+  <p class="note" style="margin:0 0 20px">모두 Project Gutenberg의 퍼블릭 도메인 원문입니다. 1쪽은 영어 약 <span id="wpp"></span>단어로 나눴습니다(종이책 한 쪽 정도).</p>
+  <div class="shelf" id="shelf"></div>
+  <div class="plan" id="plan"></div>
+</section>
+
+<section id="v-today" class="band hide"></section>
+<section id="v-words" class="band hide"></section>
+<section id="v-log" class="band hide"></section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const WPP=280;
+const BOOKS=[{"id": 11, "title": "Alice's Adventures in Wonderland", "ko": "이상한 나라의 앨리스", "author": "Lewis Carroll", "year": 1865, "level": 1, "color": "#d4477a", "about": "토끼굴에 빠진 앨리스가 말장난과 엉뚱한 인물로 가득한 세계를 헤맵니다. 문장이 짧고 대화가 많아 첫 원서로 좋아요.", "pages": 0}, {"id": 55, "title": "The Wonderful Wizard of Oz", "ko": "오즈의 마법사", "author": "L. Frank Baum", "year": 1900, "level": 1, "color": "#2e9a5c", "about": "회오리바람에 날려 간 도로시가 허수아비, 양철 나무꾼, 사자와 함께 에메랄드 시로 갑니다. 쉬운 어휘로 쓰인 동화예요.", "pages": 0}, {"id": 16, "title": "Peter Pan", "ko": "피터 팬", "author": "J. M. Barrie", "year": 1911, "level": 2, "color": "#3a7bd5", "about": "자라지 않는 소년 피터와 웬디 남매의 네버랜드 모험. 화자의 재치 있는 말투가 매력입니다.", "pages": 0}, {"id": 46, "title": "A Christmas Carol", "ko": "크리스마스 캐럴", "author": "Charles Dickens", "year": 1843, "level": 2, "color": "#b23a3a", "about": "구두쇠 스크루지가 세 유령을 만나 달라지는 이야기. 분량이 짧아 디킨스 입문으로 알맞아요.", "pages": 0}, {"id": 113, "title": "The Secret Garden", "ko": "비밀의 화원", "author": "Frances Hodgson Burnett", "year": 1911, "level": 2, "color": "#5d8a3a", "about": "외로운 소녀 메리가 잠긴 정원을 찾아 가꾸며 친구들과 함께 변해 갑니다.", "pages": 0}, {"id": 45, "title": "Anne of Green Gables", "ko": "빨간 머리 앤", "author": "L. M. Montgomery", "year": 1908, "level": 2, "color": "#c8632b", "about": "상상력 넘치는 고아 소녀 앤이 에이번리 마을에서 자라는 이야기. 풍부한 묘사 어휘를 익히기 좋아요.", "pages": 0}, {"id": 120, "title": "Treasure Island", "ko": "보물섬", "author": "Robert Louis Stevenson", "year": 1883, "level": 2, "color": "#1f6f80", "about": "소년 짐 호킨스와 해적 실버의 보물 찾기 모험. 항해·해적 어휘가 많이 나옵니다.", "pages": 0}, {"id": 236, "title": "The Jungle Book", "ko": "정글북", "author": "Rudyard Kipling", "year": 1894, "level": 2, "color": "#7a5a1f", "about": "늑대 무리에서 자란 모글리와 정글 동물들의 이야기를 모은 단편집입니다.", "pages": 0}, {"id": 43, "title": "The Strange Case of Dr. Jekyll and Mr. Hyde", "ko": "지킬 박사와 하이드", "author": "Robert Louis Stevenson", "year": 1886, "level": 3, "color": "#4b3f72", "about": "한 사람 안의 선과 악을 다룬 짧은 미스터리. 짧지만 어휘 수준은 높아요.", "pages": 0}, {"id": 74, "title": "The Adventures of Tom Sawyer", "ko": "톰 소여의 모험", "author": "Mark Twain", "year": 1876, "level": 3, "color": "#9a6b2f", "about": "미시시피 강가 마을의 장난꾸러기 톰의 모험. 19세기 미국 구어체 대화가 많습니다.", "pages": 0}, {"id": 1661, "title": "The Adventures of Sherlock Holmes", "ko": "셜록 홈즈의 모험", "author": "Arthur Conan Doyle", "year": 1892, "level": 3, "color": "#2f4858", "about": "홈즈와 왓슨의 단편 추리 12편. 한 편씩 끊어 읽기 좋아요.", "pages": 0}, {"id": 1342, "title": "Pride and Prejudice", "ko": "오만과 편견", "author": "Jane Austen", "year": 1813, "level": 3, "color": "#8c3b5e", "about": "엘리자베스 베넷과 다아시의 오해와 사랑. 길고 격식 있는 문장에 도전해 보세요.", "pages": 0}];let META_OK=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const LV={1:'쉬움',2:'보통',3:'도전'};
+const KEY='eng-reading-v1';
+let S={v:1,cur:null,books:{},vocab:{},quiz:{},upd:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+S.quiz=S.quiz||{};S.alarm=Object.assign({on:false,time:'20:00',min:30,last:null},S.alarm||{});
+let db=null,uid=null,saveT=null;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)};
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(db&&uid){clearTimeout(saveT);saveT=setTimeout(()=>{db.collection('data/users/'+uid).doc('state').set({json:JSON.stringify(S),upd:S.upd}).catch(()=>{})},800)}}
+const book=id=>BOOKS.find(b=>b.id===id);
+function bs(id){const b=book(id);if(!S.books[id])S.books[id]={target:3,read:{},dayDate:null,dayStart:0,start:today()};const st=S.books[id];
+  if(st.dayDate!==today()){st.dayDate=today();st.dayStart=firstUnread(id)}return st}
+function firstUnread(id){const st=S.books[id],n=book(id).pages;for(let i=0;i<n;i++)if(!st.read[i])return i;return n-1}
+const readCount=id=>S.books[id]?Object.keys(S.books[id].read).length:0;
+
+/* ---------- calendar ---------- */
+function dayStats(){const byDay={};let total=0;for(const st of Object.values(S.books))for(const d of Object.values(st.read)){byDay[d]=(byDay[d]||0)+1;total++}
+  let streak=0;const d=new Date();if(!byDay[today()])d.setDate(d.getDate()-1);while(byDay[dstr(d)]){streak++;d.setDate(d.getDate()-1)}
+  const qd={};for(const k of Object.keys(S.quiz||{}))qd[k.split('|')[0]]=1;return{byDay,total,streak,qd}}
+let calM=null;
+function renderCal(){const {byDay,streak,qd}=dayStats();const now=new Date();if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);
+  const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),t=today();
+  let cells=['일','월','화','수','목','금','토'].map(x=>`<div class="h">${x}</div>`).join(''),days=0,pages=0;
+  for(let i=0;i<first;i++)cells+='<div></div>';
+  for(let d=1;d<=n;d++){const k=dstr(new Date(y,m,d)),c=byDay[k]||0;if(c){days++;pages+=c}
+    cells+=`<div class="d${c?' on':''}${k===t?' td':''}${k>t?' fut':''}" title="${k}${c?' · '+c+'쪽':''}${qd[k]?' · 퀴즈 완료':''}"><span>${d}</span>${c?`<small>${c}쪽</small>`:''}${qd[k]?'<i aria-label="퀴즈 완료">★</i>':''}</div>`}
+  const isNow=y===now.getFullYear()&&m===now.getMonth(),readToday=!!byDay[t];
+  const msg=!streak?'오늘 첫 칸을 채워 보세요. 한 쪽이라도 좋아요.':readToday?`${streak}일 연속으로 읽었어요. 내일도 이어가요!`:`어제까지 ${streak}일 연속! 오늘 읽으면 ${streak+1}일이 돼요.`;
+  $('#cal').innerHTML=`<div><div class="calhd"><button id="cprev" aria-label="이전 달">◀</button><h2>${y}년 ${m+1}월 독서 달력</h2><button id="cnext" aria-label="다음 달" ${isNow?'disabled':''}>▶</button></div>
+    <div class="mcal">${cells}</div><p class="note" style="margin:8px 0 0">파란 칸은 읽은 날(숫자는 쪽수), ★는 퀴즈까지 마친 날이에요.</p></div>
+    <div class="card cheer"><div class="note">연속 독서</div><div class="big">${streak}일</div><p style="margin:6px 0 12px;font-weight:600">${msg}</p>
+    <div class="note">${m+1}월: ${days}일 참여 · ${pages}쪽 읽음</div>${S.cur?`<div class="row"><button class="pri" id="go2">${readToday?'오늘 읽기 이어서':'오늘 읽기 시작'}</button></div>`:''}</div>`;
+}
+$('#cal').addEventListener('click',e=>{const id=e.target.id;if(id==='cprev'){calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderCal()}
+  if(id==='cnext'){calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()}if(id==='go2')location.hash='today'});
+
+/* ---------- library ---------- */
+function renderLibrary(){
+  $('#wpp').textContent=WPP;renderCal();renderAlarm();
+  $('#shelf').innerHTML=BOOKS.map(b=>{const pct=Math.round(readCount(b.id)/b.pages*100);
+    return `<button class="spine${S.cur===b.id?' cur':''}" style="--c:${b.color};min-height:${170+Math.min(b.pages,400)/4}px" data-id="${b.id}">
+    <span class="lv">${LV[b.level]}</span><b>${esc(b.title)}</b><small>${esc(b.ko)}<br>${esc(b.author)} · ${b.pages}쪽</small>
+    ${pct?`<span class="bar"><i style="width:${pct}%"></i></span><small>${pct}% 읽음</small>`:''}</button>`}).join('');
+  renderPlan();
+}
+function renderPlan(){
+  const el=$('#plan');if(!S.cur){el.innerHTML=`<div class="empty" style="grid-column:1/-1">책등을 눌러 읽을 책을 고르면, 하루 목표를 정할 수 있어요.</div>`;return}
+  const b=book(S.cur),st=bs(b.id),left=b.pages-readCount(b.id),days=Math.ceil(left/st.target);
+  const end=new Date();end.setDate(end.getDate()+days-1);
+  el.innerHTML=`<div class="card"><h2>${esc(b.title)}</h2><div class="note">${esc(b.ko)} · ${esc(b.author)} · ${b.year}</div>
+    <p style="margin:12px 0 0">${esc(b.about)}</p>
+    <p class="note" style="margin:8px 0 0">원문: <a href="https://www.gutenberg.org/ebooks/${b.id}" target="_blank" rel="noopener">gutenberg.org/ebooks/${b.id}</a></p></div>
+    <div class="card"><h2>하루 목표</h2>
+    <div class="row"><label for="tgt">하루에</label><input type="number" id="tgt" min="1" max="50" value="${st.target}" inputmode="numeric"><span>쪽 읽기</span></div>
+    <div class="row">${[1,2,3,5,10].map(n=>`<button class="chip${n==st.target?' done':''}" data-t="${n}">${n}쪽</button>`).join('')}</div>
+    <p style="margin:14px 0 4px">남은 <b>${left}</b>쪽 → 하루 ${st.target}쪽이면 <b>${days}일</b>, ${end.getMonth()+1}월 ${end.getDate()}일쯤 완독</p>
+    <div class="row"><button class="pri" id="go">오늘 읽기 시작</button></div></div>`;
+}
+$('#shelf').addEventListener('click',e=>{const s=e.target.closest('.spine');if(!s)return;S.cur=+s.dataset.id;bs(S.cur);save();renderLibrary();$('#plan').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
+function setTarget(n){n=Math.max(1,Math.min(50,Math.round(+n||1)));const st=bs(S.cur);st.target=n;save();renderLibrary()}
+$('#plan').addEventListener('change',e=>{if(e.target.id==='tgt')setTarget(e.target.value)});
+$('#plan').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)setTarget(t.dataset.t);if(e.target.id==='go')location.hash='today'});
+
+/* ---------- book text ---------- */
+const cache={};
+async function loadBook(id){if(cache[id])return cache[id];if(window.OFF&&OFF[id])return cache[id]=OFF[id];const r=await fetch('books/pg'+id+'.json');if(!r.ok)throw new Error(r.status);return cache[id]=await r.json()}
+
+/* ---------- today ---------- */
+let viewPage=null,words=[],hot=null,sample=null,busy=false;
+async function renderToday(){
+  const el=$('#v-today');
+  if(!S.cur){el.innerHTML=`<div class="empty">먼저 <a href="#library">서재</a>에서 책을 고르세요.</div>`;return}
+  const b=book(S.cur),st=bs(b.id),a=st.dayStart,z=Math.min(b.pages-1,a+st.target-1);
+  if(viewPage===null||viewPage<0||viewPage>=b.pages)viewPage=firstUnread(b.id)<a||firstUnread(b.id)>z?a:firstUnread(b.id);
+  const doneToday=range(a,z).every(i=>st.read[i]),rc=readCount(b.id);
+  el.innerHTML=`<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end">
+    <div><div class="note">${esc(b.ko)} · 하루 ${st.target}쪽</div><h2 style="font-size:clamp(24px,3vw,32px)">${esc(b.title)}</h2></div>
+    <div style="min-width:220px;flex:0 1 320px"><div class="note">전체 ${rc} / ${b.pages}쪽 (${Math.round(rc/b.pages*100)}%)</div><div class="prog"><i style="width:${rc/b.pages*100}%"></i></div></div></div>
+    <p style="margin:14px 0 0;font-weight:600">${doneToday?'오늘 목표 완료! 더 읽고 싶으면 다음 쪽으로 넘어가도 돼요.':`오늘 읽을 곳: ${a+1}–${z+1}쪽`}</p>
+    <div id="qz" class="${doneToday?'qz':'hide'}"></div>
+    <div class="chips">${range(a,Math.max(z,viewPage)).map(i=>`<button class="chip${st.read[i]?' done':''}${i===viewPage?' now':''}" data-p="${i}">${i+1}쪽${st.read[i]?' ✓':''}</button>`).join('')}</div>
+    <div class="today"><article class="sheet"><div class="pno"><span>${viewPage+1}쪽 / ${b.pages}</span><span id="chap"></span></div><div class="text" id="txt"><p class="note">본문을 불러오는 중…</p></div>
+    <div class="row" style="justify-content:space-between"><button id="prev" ${viewPage<=0?'disabled':''}>← 이전 쪽</button>
+    <button class="pri" id="mark">${st.read[viewPage]?'읽음 취소':'이 쪽 다 읽었어요 ✓'}</button>
+    <button id="next" ${viewPage>=b.pages-1?'disabled':''}>다음 쪽 →</button></div></article>
+    <aside class="card words"><h2>이 쪽의 주요 단어</h2><div id="wl"></div></aside></div>`;
+  if(doneToday)renderQuiz();
+  let pg;try{pg=(await loadBook(b.id)).pages[viewPage]}catch(e){$('#txt').innerHTML=`<p>본문을 불러오지 못했어요. 새로고침해 보세요.</p>`;return}
+  pg=pg.filter(p=>!/^\[Illustration[^\]]*\]$/i.test(p));if(!pg.length)pg=['(이 쪽은 삽화 표시만 있어요. 다음 쪽으로 넘어가세요.)'];$('#txt').dataset.raw=JSON.stringify(pg);
+  words=getGloss(b.id,viewPage)||[];hot=null;paintText();paintWords();
+}
+const range=(a,z)=>{const r=[];for(let i=a;i<=z;i++)r.push(i);return r};
+function paintText(){
+  const el=$('#txt');if(!el||!el.dataset.raw)return;const ps=JSON.parse(el.dataset.raw);
+  const ws=words.map(w=>w.word).filter(Boolean).sort((x,y)=>y.length-x.length);
+  const re=ws.length?new RegExp('\\b('+ws.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi'):null;
+  el.innerHTML=ps.map(p=>{let h=esc(p);if(re)h=h.replace(re,m=>{const i=words.findIndex(w=>w.word.toLowerCase()===m.toLowerCase());return `<mark data-w="${i}" class="${i===hot?'hot':''}">${m}</mark>`});return `<p>${h}</p>`}).join('');
+}
+const glKey=(id,p)=>'gl:'+id+':'+p;
+function getGloss(id,p){try{return JSON.parse(localStorage.getItem(glKey(id,p)))}catch(e){return null}}
+function paintWords(){
+  const el=$('#wl');if(!el)return;
+  if(!words.length){el.innerHTML=sample?`<p class="note">Claude가 이 쪽에서 알아둘 단어 8~12개를 골라 한국어 뜻과 영어 풀이를 붙여 줍니다.</p><button class="pri" id="gl" ${busy?'disabled':''}>${busy?'단어 고르는 중…':'주요 단어 뽑기'}</button>`
+    :`<p class="note">Claude 연동이 켜지지 않은 화면이라 뜻풀이를 자동으로 만들 수 없어요. 대신 이 쪽의 긴 단어를 골랐어요. 눌러서 네이버 영어사전으로 확인하세요.</p>${hardWords().map(w=>`<a class="chip" style="display:inline-flex;align-items:center;margin:3px;border:1px solid var(--line);text-decoration:none" href="https://en.dict.naver.com/#/search?query=${encodeURIComponent(w)}" target="_blank" rel="noopener">${esc(w)}</a>`).join('')}`;return}
+  el.innerHTML=words.map((w,i)=>{const k=(w.lemma||w.word).toLowerCase(),on=!!S.vocab[k];
+    return `<div class="w" data-w="${i}"><h3>${esc(w.word)}<small>${esc(w.pos)}${w.lemma&&w.lemma.toLowerCase()!==w.word.toLowerCase()?' · '+esc(w.lemma):''}</small></h3>
+    <button class="star${on?' on':''}" data-s="${i}" aria-pressed="${on}">${on?'저장됨':'단어장+'}</button>
+    <div class="ko">${esc(w.ko)}</div><div class="en">${esc(w.en)}</div>${w.ex?`<div class="ex">“${esc(w.ex)}”</div>`:''}</div>`}).join('')+`<p class="note" style="margin-top:10px">Claude가 만든 풀이라 가끔 틀릴 수 있어요. <button class="chip" id="regl">다시 뽑기</button></p>`;
+}
+function hardWords(){const el=$('#txt');if(!el?.dataset.raw)return[];const t=JSON.parse(el.dataset.raw).join(' ');const seen=new Set();
+  return (t.match(/[A-Za-z]{8,}/g)||[]).filter(w=>/^[a-z]/.test(w)).map(w=>w.toLowerCase()).filter(w=>!seen.has(w)&&seen.add(w)).slice(0,14)}
+async function makeGloss(force){
+  if(!sample||busy)return;const b=book(S.cur),p=viewPage,el=$('#txt');const text=JSON.parse(el.dataset.raw).join('\n\n');
+  busy=true;paintWords();
+  const prompt=`You are an English vocabulary tutor for a Korean adult learner (intermediate level).
+From the passage below (from "${b.title}" by ${b.author}), choose 8 to 12 key words or short phrases worth learning. Skip very common words and proper names. Prefer words that matter for understanding this passage, including old-fashioned words.
+Return ONLY a JSON array, no prose. Each item: {"word": exactly as it appears in the passage, "lemma": dictionary form, "pos": part of speech in Korean (명사, 동사, 형용사, 부사, 구), "ko": short Korean meaning as used here, "en": short simple English definition, "ex": the phrase from the passage containing it (max 12 words)}.
+
+PASSAGE:
+${text}`;
+  try{let r=await sample.json(prompt,{modelTier:'quick',cache:!force});if(r&&!Array.isArray(r))r=r.words||r.items||Object.values(r).find(Array.isArray)||[];
+    words=(r||[]).filter(w=>w&&typeof w.word==='string').slice(0,14).map(w=>({word:String(w.word),lemma:String(w.lemma||''),pos:String(w.pos||''),ko:String(w.ko||''),en:String(w.en||''),ex:String(w.ex||'')}));
+    try{localStorage.setItem(glKey(b.id,p),JSON.stringify(words))}catch(e){}
+  }catch(e){toast(e&&e.code==='rate_limited'?'요청이 많아요. 잠시 뒤 다시 눌러 주세요.':e&&e.code==='not_granted'?'Claude 연동이 허용되지 않았어요.':'단어를 가져오지 못했어요. 다시 시도해 주세요.');if(e&&e.code==='not_granted')sample=null}
+  busy=false;if(viewPage===p&&S.cur===b.id){paintText();paintWords()}
+}
+$('#v-today').addEventListener('click',e=>{
+  const t=e.target,b=S.cur&&book(S.cur);if(!b)return;const st=bs(b.id);
+  const c=t.closest('[data-p]');if(c){viewPage=+c.dataset.p;renderToday();return}
+  if(t.id==='prev'){viewPage--;renderToday();return}
+  if(t.id==='next'){viewPage++;renderToday();return}
+  if(t.id==='mark'){if(st.read[viewPage])delete st.read[viewPage];else{st.read[viewPage]=today();toast(`${viewPage+1}쪽 읽음 체크`);
+      const z=Math.min(b.pages-1,st.dayStart+st.target-1);if(viewPage<b.pages-1&&viewPage<z)viewPage++;else if(range(st.dayStart,z).every(i=>st.read[i])){toast('오늘 목표 완료! 퀴즈로 마무리해요');save();renderToday().then(()=>$('#qz')?.scrollIntoView({block:'start'}));return}}
+    save();renderToday();return}
+  if(t.id==='qstart'){if(QZ&&QZ.key===qKey()){QZ.picks=[];QZ.typed=[];renderQuiz()}else makeQuiz(false);return}
+  if(t.id==='qagain'){QZ=null;try{localStorage.removeItem('qz:'+qKey())}catch(x){}makeQuiz(true);return}
+  const o=t.closest('[data-o]');if(o&&QZ){const i=+o.dataset.q;if(QZ.picks[i]!=null)return;QZ.picks[i]=+o.dataset.o;finishCheck();renderQuiz();return}
+  const sy=t.closest('[data-say]');if(sy&&QZ){const q=QZ.items[+sy.dataset.say];if(q)say(q.text,!!sy.dataset.slow);return}
+  const ck=t.closest('[data-chk]');if(ck&&QZ){const i=+ck.dataset.chk,q=QZ.items[i];const ty=[...document.querySelectorAll(`input[data-cz="${i}"]`)].map(x=>x.value);
+    if(ty.every(v=>!v.trim())){toast('빈칸에 들은 단어를 써 주세요');return}QZ.typed[i]=ty;QZ.picks[i]=q.ans.every((w,n)=>czOk(ty[n],w));finishCheck();renderQuiz();return}
+  if(t.id==='gl'){makeGloss(false);return}
+  if(t.id==='regl'){words=[];makeGloss(true);return}
+  const s=t.closest('[data-s]');if(s){const w=words[+s.dataset.s],k=(w.lemma||w.word).toLowerCase();
+    if(S.vocab[k])delete S.vocab[k];else S.vocab[k]={word:w.lemma||w.word,pos:w.pos,ko:w.ko,en:w.en,ex:w.ex,book:b.id,page:viewPage+1,date:today()};save();paintWords();return}
+  const m=t.closest('mark[data-w]')||t.closest('.w[data-w]');if(m){hot=+m.dataset.w;paintText();
+    if(m.tagName==='MARK'){document.querySelector(`.w[data-w="${hot}"]`)?.scrollIntoView({block:'nearest'})}}
+});
+
+/* ---------- quiz ---------- */
+let QZ=null,qbusy=false,TTS=null;
+const qKey=()=>today()+'|'+S.cur;
+function quizCache(){try{return JSON.parse(localStorage.getItem('qz:'+qKey()))}catch(e){return null}}
+function fallbackItems(){
+  const st=bs(S.cur),a=st.dayStart,z=Math.min(book(S.cur).pages-1,a+st.target-1);let pool=[];
+  for(let i=a;i<=z;i++)pool=pool.concat(getGloss(S.cur,i)||[]);
+  const seen=new Set();pool=pool.filter(w=>w.ko&&!seen.has(w.word.toLowerCase())&&seen.add(w.word.toLowerCase()));
+  if(pool.length<4)return null;const sh=x=>x.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(v=>v[1]);
+  return sh(pool).slice(0,5).map(w=>{const wrong=sh(pool.filter(x=>x!==w)).slice(0,3).map(x=>x.ko),opts=sh([w.ko,...wrong]);
+    return{q:`“${w.word}”의 뜻은?`,options:opts,answer:opts.indexOf(w.ko),why:`${w.word}: ${w.ko}${w.ex?' — “'+w.ex+'”':''}`}})}
+const isOk=(q,i)=>q.type==='cloze'?QZ.picks[i]===true:QZ.picks[i]===q.answer;
+function finishCheck(){if(QZ.picks.filter(x=>x!=null).length===QZ.items.length){const sc=QZ.items.reduce((s,q,k)=>s+(isOk(q,k)?1:0),0);S.quiz[qKey()]={score:sc,total:QZ.items.length,at:Date.now()};save()}}
+function renderQuiz(){
+  const el=$('#qz');if(!el)return;const res=S.quiz[qKey()];
+  if(!QZ||QZ.key!==qKey()){const c=quizCache();QZ=c&&c.items?{key:qKey(),items:c.items,picks:[],typed:[]}:null}
+  if(!QZ){el.innerHTML=`<h2>오늘 읽기 끝! 퀴즈로 마무리해요</h2>
+    ${res?`<p>오늘 퀴즈 결과: <b>${res.score} / ${res.total}</b></p>`:`<p class="note" style="margin:6px 0 0">${sample?'오늘 읽은 쪽에서 Claude가 내용 이해 3문제, 단어 2문제를 내고, 본문 문장을 듣고 빈칸을 채우는 문제 2개가 이어져요.':'오늘 쪽에서 뽑아 둔 단어로 뜻 맞히기 문제와, 본문 문장을 듣고 빈칸을 채우는 문제를 내요.'}</p>`}
+    <div class="row"><button class="pri" id="qstart" ${qbusy?'disabled':''}>${qbusy?'문제 만드는 중…':res?'다시 풀기':'퀴즈 풀기'}</button></div>`;return}
+  QZ.typed=QZ.typed||[];
+  const done=QZ.picks.filter(x=>x!=null).length,score=QZ.items.reduce((s,q,i)=>s+(isOk(q,i)?1:0),0),canSay=!!(TTS||window.speechSynthesis);
+  el.innerHTML=`<h2>오늘의 퀴즈 <span class="note" style="font-size:15px">${done} / ${QZ.items.length} 풀음</span></h2>`+QZ.items.map((q,i)=>{const p=QZ.picks[i];
+    if(q.type==='cloze'){const ty=QZ.typed[i]||[];let bi=0;
+      const line=q.toks.map((tk,k)=>{const n=q.bl.indexOf(k);if(n<0)return esc(tk);const m=tk.match(/^([^A-Za-z]*)(.*?)([^A-Za-z']*)$/);
+        const inner=p==null?`<input class="cz" data-cz="${i}" data-b="${n}" value="${esc(ty[n]||'')}" style="width:${Math.max(5,q.ans[n].length+2)}ch" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="빈칸 ${n+1}">`
+          :(czOk(ty[n],q.ans[n])?`<b class="czr ok">${esc(q.ans[n])}</b>`:`<b class="czr no">${esc(ty[n]||'—')}</b> <span class="note">→ ${esc(q.ans[n])}</span>`);
+        return `<span style="white-space:nowrap">${esc(m[1])}${inner}${esc(m[3])}</span>`}).join(' ');
+      return `<div class="q"><p>${i+1}. 듣고 빈칸 채우기 <span class="note" style="font-weight:400">본문에 나온 문장이에요${canSay?'':'. 이 화면에서는 소리가 나오지 않아 글만 보고 채워요'}.</span></p>
+      ${canSay?`<div class="row" style="margin:0 0 8px"><button data-say="${i}">▶ 듣기</button><button data-say="${i}" data-slow="1">천천히 듣기</button></div>`:''}
+      <div class="czl">${line}</div>${p==null?`<div class="row"><button class="pri" data-chk="${i}">확인</button></div>`:`<div class="why">${p?'정답!':'아쉬워요.'} 전체 문장: “${esc(q.text)}”</div>`}</div>`}
+    return `<div class="q"><p>${i+1}. ${esc(q.q)}</p><div class="opts">${q.options.map((o,j)=>`<button class="opt${p!=null&&j===q.answer?' ok':''}${p===j&&j!==q.answer?' no':''}" data-q="${i}" data-o="${j}" ${p!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+    ${p!=null?`<div class="why">${p===q.answer?'정답!':'아쉬워요.'} ${esc(q.why||'')}</div>`:''}</div>`}).join('')
+    +(done===QZ.items.length?`<p style="font-weight:700;font-size:20px;margin:12px 0 0">${score} / ${QZ.items.length} 점${score===QZ.items.length?' 만점이에요!':''} 오늘 칸에 ★가 찍혔어요.</p><div class="row"><button id="qagain">새 문제로 다시</button><a href="#library">달력 보기</a></div>`:'');
+}
+const czNorm=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z']/g,'');
+const czOk=(a,b)=>czNorm(a)!==''&&czNorm(a)===czNorm(b);
+function makeCloze(text,n,gloss){
+  const gw=new Set(gloss.map(w=>w.word.toLowerCase()));
+  const sents=text.split(/\n+/).flatMap(p=>p.split(/(?<=[.!?]["”’']?)\s+(?=["“‘']?[A-Z])/)).map(x=>x.trim()).filter(x=>{const w=x.split(' ').length;return w>=7&&w<=24&&!/[\[\]]/.test(x)});
+  const sh=x=>x.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(v=>v[1]);
+  const pick=sh(sents).sort((x,y)=>[...gw].some(w=>y.toLowerCase().includes(w))-[...gw].some(w=>x.toLowerCase().includes(w))).slice(0,n);
+  return pick.map(sent=>{const toks=sent.split(/\s+/);
+    const cand=toks.map((t,k)=>({k,w:(t.match(/[A-Za-z']+/)||[''])[0]})).filter(c=>c.k>0&&c.w.length>=4&&/^[a-z]/.test(c.w)&&/^[^A-Za-z]*[A-Za-z']+[^A-Za-z']*$/.test(toks[c.k]));
+    if(!cand.length)return null;
+    const pri=sh(cand).sort((x,y)=>(gw.has(y.w.toLowerCase())-gw.has(x.w.toLowerCase()))||(y.w.length-x.w.length));
+    const nb=toks.length>=12?2:1,bl=pri.slice(0,nb).map(c=>c.k).sort((x,y)=>x-y);
+    return{type:'cloze',text:sent,toks,bl,ans:bl.map(k=>(toks[k].match(/[A-Za-z']+/)||[''])[0])}}).filter(Boolean)}
+async function makeQuiz(force){
+  if(qbusy)return;const b=book(S.cur),st=bs(b.id),a=st.dayStart,z=Math.min(b.pages-1,a+st.target-1),key=qKey();let items=null,text='';
+  qbusy=true;renderQuiz();
+  try{const bk=await loadBook(b.id);text=range(a,z).map(i=>bk.pages[i].filter(p=>!/^\[Illustration[^\]]*\]$/i.test(p)).join('\n')).join('\n\n');}catch(e){}
+  let gloss=[];for(let i=a;i<=z;i++)gloss=gloss.concat(getGloss(b.id,i)||[]);
+  if(sample&&text){
+    try{const t=text.length>16000?text.slice(0,16000):text;
+      const prompt=`You write a short reading check quiz for a Korean adult learning English. They just read the passage below from "${b.title}" by ${b.author}.
+Write exactly 5 multiple-choice questions: 3 about understanding what happens or what is meant in this passage (question in Korean, options in Korean), and 2 about the meaning of a useful English word or phrase used in it (question like “"word"의 이 글에서의 뜻은?”, options in Korean). Each question has exactly 4 options, one clearly correct, answerable from the passage alone. Vary the correct position.
+Return ONLY a JSON array: [{"q": question, "options": [4 strings], "answer": index 0-3 of the correct option, "why": one short Korean sentence explaining the answer, quoting the passage briefly if helpful}].
+
+PASSAGE:
+${t}`;
+      let r=await sample.json(prompt,{modelTier:'default',cache:!force});if(r&&!Array.isArray(r))r=r.questions||r.items||Object.values(r).find(Array.isArray)||[];
+      items=(r||[]).filter(q=>q&&typeof q.q==='string'&&Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(+q.answer)&&+q.answer>=0&&+q.answer<q.options.length)
+        .slice(0,6).map(q=>({q:String(q.q),options:q.options.map(String),answer:+q.answer,why:String(q.why||'')}));
+    }catch(e){items=null;toast(e&&e.code==='rate_limited'?'요청이 많아요. 객관식 문제 없이 듣기 문제만 낼게요.':'객관식 문제를 만들지 못해 듣기 문제만 낼게요.');if(e&&e.code==='not_granted')sample=null}}
+  if(!items||!items.length)items=fallbackItems()||[];
+  if(text)items=items.concat(makeCloze(text,2,gloss));
+  qbusy=false;
+  if(items.length){QZ={key,items,picks:[],typed:[]};try{localStorage.setItem('qz:'+key,JSON.stringify({items}))}catch(e){}}else toast('퀴즈를 만들지 못했어요. 다시 시도해 주세요.');
+  if(qKey()===key)renderQuiz();
+}
+function say(text,slow){
+  if(TTS){TTS.speak(text,{rate:slow?0.75:1}).catch(e=>{if(e&&e.code==='not_granted'){TTS=null;renderQuiz()}else if(e&&e.code==='rate_limited')toast('잠시 뒤 다시 들어 주세요')});return}
+  try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=slow?0.75:1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('이 화면에서는 소리를 낼 수 없어요')}}
+
+$('#v-today').addEventListener('input',e=>{const x=e.target.closest('input[data-cz]');if(x&&QZ){const i=+x.dataset.cz;(QZ.typed[i]=QZ.typed[i]||[])[+x.dataset.b]=x.value}});
+$('#v-today').addEventListener('keydown',e=>{const x=e.target.closest('input[data-cz]');if(x&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-chk="${x.dataset.cz}"]`)?.click()}});
+
+/* ---------- vocab ---------- */
+function renderWords(){
+  const el=$('#v-words'),list=Object.entries(S.vocab).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''));
+  el.innerHTML=`<h2 style="font-size:26px">단어장 <span class="note" style="font-size:16px">${list.length}개</span></h2>
+  <div class="row"><input id="q" placeholder="단어나 뜻 검색" style="flex:1 1 220px"><button id="cp">목록 복사</button></div>
+  ${list.length?`<table class="stack" style="margin-top:14px"><thead><tr><th>단어</th><th>뜻</th><th>풀이·예문</th><th>책</th><th></th></tr></thead><tbody id="vt">${list.map(([k,v])=>`<tr data-k="${esc(k)}"><td><b style="font-family:Literata,serif">${esc(v.word)}</b> <span class="note">${esc(v.pos)}</span></td><td>${esc(v.ko)}</td><td><span class="note">${esc(v.en)}</span>${v.ex?`<br><i style="font-family:Literata,serif">“${esc(v.ex)}”</i>`:''}</td><td class="note">${esc(book(v.book)?.title||'')} ${v.page}쪽<br>${esc(v.date)}</td><td><button class="chip" data-del="${esc(k)}">삭제</button></td></tr>`).join('')}</tbody></table>`
+  :`<div class="empty" style="margin-top:14px">오늘 읽기 화면에서 단어 옆 ‘단어장+’를 누르면 여기에 모여요.</div>`}`;
+}
+$('#v-words').addEventListener('input',e=>{if(e.target.id!=='q')return;const q=e.target.value.toLowerCase();document.querySelectorAll('#vt tr').forEach(r=>r.classList.toggle('hide',!!q&&!r.textContent.toLowerCase().includes(q)))});
+$('#v-words').addEventListener('click',async e=>{const d=e.target.closest('[data-del]');if(d){delete S.vocab[d.dataset.del];save();renderWords();return}
+  if(e.target.id==='cp'){const t=Object.values(S.vocab).map(v=>`${v.word}\t${v.ko}\t${v.en}`).join('\n');try{await navigator.clipboard.writeText(t);toast('단어 목록을 복사했어요')}catch(x){toast('복사가 막혀 있어요')}}});
+
+/* ---------- log ---------- */
+function renderLog(){
+  const {byDay,total,streak}=dayStats();const qs=Object.entries(S.quiz||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  const rows=BOOKS.filter(b=>S.books[b.id]).map(b=>{const r=readCount(b.id);return `<tr><td><b>${esc(b.title)}</b><br><span class="note">${esc(b.ko)}</span></td><td>${S.books[b.id].target}쪽/일</td><td>${r} / ${b.pages}쪽<div class="prog"><i style="width:${r/b.pages*100}%"></i></div></td></tr>`}).join('');
+  $('#v-log').innerHTML=`<div class="stats"><div class="card"><div class="note">연속 독서</div><div class="big">${streak}일</div></div><div class="card"><div class="note">오늘 읽은 쪽</div><div class="big">${byDay[today()]||0}쪽</div></div><div class="card"><div class="note">지금까지</div><div class="big">${total}쪽</div></div><div class="card"><div class="note">단어장</div><div class="big">${Object.keys(S.vocab).length}개</div></div></div>
+  <div class="plan" style="margin-top:0"><div><h2 style="font-size:22px;margin-bottom:10px">퀴즈 기록</h2>${qs.length?`<table><thead><tr><th>날짜</th><th>책</th><th style="text-align:right">점수</th></tr></thead><tbody>${qs.slice(0,30).map(([k,v])=>{const [d,id]=k.split('|');return `<tr><td>${esc(d)}</td><td>${esc(book(+id)?.title||'')}</td><td style="text-align:right;white-space:nowrap">${v.score} / ${v.total}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">하루 목표를 끝내면 퀴즈를 풀 수 있어요.</div>'}<p class="note">참여 달력은 <a href="#library">서재</a> 첫 화면에 있어요.</p></div>
+  <div><h2 style="font-size:22px;margin-bottom:10px">읽은 책</h2>${rows?`<table class="stack"><thead><tr><th>책</th><th>목표</th><th>진행</th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="empty">아직 기록이 없어요.</div>'}</div></div>
+  <p class="note" style="margin-top:24px" id="where">${db&&uid?'기록은 내 Claude 계정에 저장되어 다른 기기에서도 이어집니다.':'기록은 이 브라우저에 저장됩니다.'}</p>`;
+}
+
+/* ---------- routing ---------- */
+const VIEWS={library:renderLibrary,today:renderToday,words:renderWords,log:renderLog};
+function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'library';
+  for(const k in VIEWS)$('#v-'+k).classList.toggle('hide',k!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  if(v==='today')viewPage=null;VIEWS[v]()}
+addEventListener('hashchange',()=>META_OK&&route());
+$('#shelf').innerHTML='<p class="note">책 목록을 불러오는 중…</p>';
+(window.OFF?Promise.resolve(Object.fromEntries(Object.entries(OFF).map(([k,v])=>[k,v.pages.length]))):fetch('books/meta.json').then(r=>{if(!r.ok)throw 0;return r.json()})).then(m=>{for(const b of BOOKS)b.pages=+m[b.id]||0;
+  for(let i=BOOKS.length-1;i>=0;i--)if(!BOOKS[i].pages)BOOKS.splice(i,1);META_OK=true;route()})
+ .catch(()=>{$('#shelf').innerHTML='<p>책 목록을 불러오지 못했어요. 새로고침해 보세요.</p>'});
+
+/* ---------- study alarm + timer ---------- */
+let DK=null,T=null;try{T=JSON.parse(localStorage.getItem('eng-reading-timer'))}catch(e){}
+const fmt=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
+function storeT(){try{T?localStorage.setItem('eng-reading-timer',JSON.stringify(T)):localStorage.removeItem('eng-reading-timer')}catch(e){}}
+function startTimer(min,auto){T={start:Date.now(),end:Date.now()+min*60000,min,paused:null};storeT();paintTimer();
+  if(auto)notify(`공부 시간이에요! ${min}분 타이머를 시작했어요.`);else toast(`${min}분 공부 타이머 시작`)}
+function paintTimer(){const el=$('#tbar');if(!T){el.classList.add('hide');document.title='하루 몇 쪽 영어 독서';return}
+  const left=T.paused!=null?T.paused:T.end-Date.now(),tot=T.min*60000;el.classList.remove('hide');
+  el.innerHTML=`<span>공부 시간</span><b>${fmt(left)}</b><span class="tp"><i style="width:${Math.min(100,(1-left/tot)*100)}%"></i></span>
+   <button id="tpause">${T.paused!=null?'계속':'잠시 멈춤'}</button><button id="tstop">끝내기</button>`;
+  document.title=fmt(left)+' · 영어 독서'}
+$('#tbar').addEventListener('click',e=>{if(!T)return;if(e.target.id==='tpause'){if(T.paused!=null){T.end=Date.now()+T.paused;T.paused=null}else T.paused=T.end-Date.now();storeT();paintTimer()}
+  if(e.target.id==='tstop'){T=null;storeT();paintTimer();toast('타이머를 껐어요')}});
+function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+1.2)}catch(e){}}
+function notify(msg){toast(msg);beep();if(DK?.notification)DK.notification.show({body:msg}).catch(()=>{});if(DK?.window)DK.window.show().catch(()=>{})}
+function tick(){
+  if(T&&T.paused==null&&Date.now()>=T.end){T=null;storeT();notify('30분 공부 끝! 읽은 쪽을 체크하고 퀴즈로 마무리하세요.'.replace('30',''+(S.alarm.min||30)));if(location.hash!=='#today')location.hash='today'}
+  paintTimer();
+  const A=S.alarm;if(A.on&&A.last!==today()){const [h,m]=A.time.split(':').map(Number),n=new Date(),at=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m);
+    if(n>=at&&n-at<60*60000){A.last=today();save();location.hash='today';startTimer(A.min,true)}}
+}
+setInterval(tick,1000);
+function renderAlarm(){const A=S.alarm,el=$('#alarm');
+  el.innerHTML=`<div class="card"><h2>매일 공부 알람</h2><p class="note" style="margin:4px 0 0">정한 시각이 되면 앱이 앞으로 나오고, 오늘 읽기 화면에서 ${A.min}분 공부 타이머가 자동으로 시작돼요.</p>
+    <div class="row"><label class="sw"><input type="checkbox" id="aon" ${A.on?'checked':''}>알람 켜기</label><input type="time" id="atime" value="${esc(A.time)}" aria-label="알람 시각"></div>
+    <div class="row"><span style="font-weight:600">공부 시간</span>${[15,30,45,60].map(n=>`<button class="chip${n==A.min?' done':''}" data-am="${n}">${n}분</button>`).join('')}</div>
+    <p class="note" id="anote" style="margin:10px 0 0"></p></div>
+    <div class="card"><h2>지금 바로 공부</h2><p class="note" style="margin:4px 0 0">알람을 기다리지 않고 타이머를 시작할 수 있어요.</p>
+    <div class="row"><button class="pri" id="tnow">${A.min}분 타이머 시작</button></div>
+    <p class="note" style="margin:10px 0 0">${A.on?`다음 알람: ${A.last===today()?'내일':'오늘'} ${esc(A.time)}`:'알람이 꺼져 있어요.'}</p></div>`;
+  paintAlarmNote()}
+function paintAlarmNote(){const n=$('#anote');if(!n)return;
+  n.textContent=DK?.window?'앱 창을 닫지 말고 최소화해 두거나 작업 표시줄 오른쪽 트레이 아이콘으로 남겨 두세요. 앱이 꺼져 있으면 알람이 울리지 않아요.'
+   :'알람은 이 앱이 열려 있을 때만 울려요. 윈도우 앱으로 설치해 최소화해 두면 그 시각에 창이 앞으로 나와요.'}
+async function askDesktopPerms(){if(!DK?.permissions)return;try{const r=await DK.permissions.request(['notifications','menu-bar']);if(r['menu-bar']==='granted')setTray()}catch(e){}}
+function setTray(){if(!DK?.tray)return;DK.tray.set({icon:drawIcon(32),iconIsTemplate:false,toolTip:'하루 몇 쪽 영어 독서',menu:[
+  {label:'오늘 읽기 열기',click:()=>{location.hash='today';DK.window.show().catch(()=>{})}},
+  {label:`${S.alarm.min}분 공부 시작`,click:()=>{location.hash='today';startTimer(S.alarm.min,false);DK.window.show().catch(()=>{})}}]}).catch(()=>{})}
+$('#alarm').addEventListener('change',e=>{if(e.target.id==='aon'){S.alarm.on=e.target.checked;if(S.alarm.on){const [h,m]=S.alarm.time.split(':').map(Number),n=new Date();if(n.getHours()*60+n.getMinutes()>=h*60+m)S.alarm.last=today();else S.alarm.last=null;askDesktopPerms()}save();renderAlarm();toast(S.alarm.on?`매일 ${S.alarm.time} 알람을 켰어요`:'알람을 껐어요')}
+  if(e.target.id==='atime'&&e.target.value){S.alarm.time=e.target.value;const [h,m]=S.alarm.time.split(':').map(Number),n=new Date();S.alarm.last=n.getHours()*60+n.getMinutes()>=h*60+m?today():null;save();renderAlarm()}});
+$('#alarm').addEventListener('click',e=>{const c=e.target.closest('[data-am]');if(c){S.alarm.min=+c.dataset.am;save();renderAlarm();setTray();return}
+  if(e.target.id==='tnow'){location.hash='today';startTimer(S.alarm.min,false);if(DK?.permissions)askDesktopPerms()}});
+paintTimer();
+
+/* ---------- desktop app ---------- */
+function drawIcon(px){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#2340b8';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();
+  const sp=[['#ff7a5e',58,150],['#ffffff',96,176],['#ffd166',134,138],['#8fd3a8',172,160]];
+  for(const[col,x,h]of sp){g.fillStyle=col;g.fillRect(x,206-h,32,h);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x,206-h,6,h)}
+  g.fillStyle='#ffffff';g.fillRect(44,206,168,10);if(px){const d=document.createElement('canvas');d.width=d.height=px;d.getContext('2d').drawImage(c,0,0,px,px);return d.toDataURL('image/png')}return c.toDataURL('image/png')}
+async function setupDesktop(dk){const el=$('#inst');if(!dk||!el)return;
+  if(dk.app){DK=dk;dk.app.dock.setIcon(drawIcon()).catch(()=>{});paintAlarmNote();
+    try{const st=await dk.permissions.state();if(st['menu-bar']==='granted')setTray()}catch(e){}return}
+  const offer=st=>{el.innerHTML='';if(st==='opened'||st==='cancelled'){st=null}
+    const open=st==='installed'&&dk.install.open;
+    if(open||st==='available'){const b=document.createElement('button');b.textContent=open?'윈도우 앱으로 열기':'윈도우 앱으로 설치';
+      b.onclick=()=>dk.install[open?'open':'request']().then(r=>{if(r==='installed')toast('설치를 시작했어요. 시작 메뉴에서 열 수 있어요');dk.install.state().then(offer)},()=>toast('설치하지 못했어요'));el.appendChild(b)}};
+  try{offer(await dk.install.state())}catch(e){}}
+
+/* ---------- capabilities ---------- */
+(async()=>{try{const cl=window.claude;if(!cl)return;
+  cl.use('desktop').then(setupDesktop).catch(()=>{});
+  cl.use('tts').then(t=>{TTS=t;if(QZ&&!$('#v-today').classList.contains('hide'))renderQuiz()}).catch(()=>{});
+  cl.use('sample').then(s=>{sample=s;if(!$('#v-today').classList.contains('hide'))paintWords()}).catch(()=>{});
+  const [d,u]=await Promise.all([cl.use('db'),cl.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;
+  const snap=await d.collection('data/users/'+id).doc('state').get();db=d;uid=id;
+  if(snap.exists){const r=JSON.parse(snap.data().json||'{}');if((r.upd||0)>(S.upd||0)){S=Object.assign({v:1,cur:null,books:{},vocab:{},quiz:{},upd:0},r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(META_OK)route()}else if(S.upd)save()}
+  else if(S.upd)save();
+  const w=$('#where');if(w)w.textContent='기록은 내 Claude 계정에 저장되어 다른 기기에서도 이어집니다.';
+}catch(e){}})();
+}
+</script>
+</body>
+</html>
