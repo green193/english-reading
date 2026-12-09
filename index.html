@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>하루 몇 쪽 영어 독서</title>
-<meta name="claude:search" content="저작권이 끝난 영어 고전 소설을 골라 하루에 읽을 쪽수를 정하고, 오늘 읽을 페이지를 앱 안에서 읽으며 주요 단어와 한국어 뜻을 보고, 하루 목표를 마치면 퀴즈로 마무리하는 영어 독서 체크 앱입니다. 첫 화면에 읽은 날을 표시하는 월별 독서 달력과 책장처럼 늘어선 책 목록이 있고, 단어장과 퀴즈 기록도 있습니다. 영어 원서 읽기 습관 트래커, 단어장, 리딩 로그라고도 부를 수 있습니다.">
+<meta name="claude:search" content="저작권이 끝난 영어 고전 소설과 비즈니스 영어 책을 골라 하루에 읽을 쪽수를 정하고, 오늘 읽을 페이지를 앱 안에서 읽으며 주요 단어와 한국어 뜻을 보고, 하루 목표를 마치면 퀴즈로 마무리하는 영어 독서 체크 앱입니다. 첫 화면에 읽은 날을 표시하는 월별 독서 달력과 책장처럼 늘어선 책 목록이 있고, 단어장과 퀴즈 기록도 있습니다. 영어 원서 읽기 습관 트래커, 단어장, 리딩 로그라고도 부를 수 있습니다.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,800&family=Noto+Sans+KR:wght@400;600;800&display=swap">
@@ -38,7 +38,7 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;align-items:end;padding-bottom:18px;border-bottom:10px solid var(--line)}
 .spine{position:relative;text-align:left;border:0;border-radius:6px 6px 2px 2px;padding:16px 14px 14px;color:#fff;background:linear-gradient(90deg,rgba(0,0,0,.22),rgba(255,255,255,.08) 12%,rgba(0,0,0,0) 20%),var(--c);display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.12);transition:transform .2s}
 .spine:hover{transform:translateY(-6px)}
-.spine b{font:800 18px/1.2 Literata,Georgia,serif}
+.spine b{font:800 18px/1.2 Literata,Georgia,serif;overflow-wrap:anywhere;hyphens:auto}
 .spine small{opacity:.9;font-size:13px;line-height:1.35}
 .spine .lv{align-self:flex-start;background:rgba(255,255,255,.22);border-radius:99px;padding:1px 10px;font-size:13px}
 .spine .bar{height:6px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:6px;overflow:hidden}
@@ -130,7 +130,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 <body>
 <header>
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h1>하루 몇 쪽 영어 독서</h1><div id="inst"></div></div>
-  <p>저작권이 끝난 영어 고전을 골라, 정한 만큼 읽고, 단어를 챙기세요.</p>
+  <p>저작권이 끝난 영어 고전과 비즈니스 영어 책을 골라, 정한 만큼 읽고, 단어를 챙기세요.</p>
   <nav id="nav"><a href="#library">서재</a><a href="#today">오늘 읽기</a><a href="#words">단어장</a><a href="#log">기록</a></nav>
 </header>
 <div id="tbar" class="hide" role="timer"></div>
@@ -140,6 +140,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
   <div class="calwrap" id="cal"></div>
   <div class="alarm" id="alarm"></div>
   <h2 style="font-size:26px;margin-bottom:6px">책을 고르세요</h2>
+  <div class="row" id="cats" style="margin:0 0 12px"></div>
   <p class="note" style="margin:0 0 20px">모두 Project Gutenberg의 퍼블릭 도메인 원문입니다. 1쪽은 영어 약 <span id="wpp"></span>단어로 나눴습니다(종이책 한 쪽 정도).</p>
   <div class="shelf" id="shelf"></div>
   <div class="plan" id="plan"></div>
@@ -154,7 +155,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 <script>
 {
 const WPP=280;
-const BOOKS=[{"id": 11, "title": "Alice's Adventures in Wonderland", "ko": "이상한 나라의 앨리스", "author": "Lewis Carroll", "year": 1865, "level": 1, "color": "#d4477a", "about": "토끼굴에 빠진 앨리스가 말장난과 엉뚱한 인물로 가득한 세계를 헤맵니다. 문장이 짧고 대화가 많아 첫 원서로 좋아요.", "pages": 0}, {"id": 55, "title": "The Wonderful Wizard of Oz", "ko": "오즈의 마법사", "author": "L. Frank Baum", "year": 1900, "level": 1, "color": "#2e9a5c", "about": "회오리바람에 날려 간 도로시가 허수아비, 양철 나무꾼, 사자와 함께 에메랄드 시로 갑니다. 쉬운 어휘로 쓰인 동화예요.", "pages": 0}, {"id": 16, "title": "Peter Pan", "ko": "피터 팬", "author": "J. M. Barrie", "year": 1911, "level": 2, "color": "#3a7bd5", "about": "자라지 않는 소년 피터와 웬디 남매의 네버랜드 모험. 화자의 재치 있는 말투가 매력입니다.", "pages": 0}, {"id": 46, "title": "A Christmas Carol", "ko": "크리스마스 캐럴", "author": "Charles Dickens", "year": 1843, "level": 2, "color": "#b23a3a", "about": "구두쇠 스크루지가 세 유령을 만나 달라지는 이야기. 분량이 짧아 디킨스 입문으로 알맞아요.", "pages": 0}, {"id": 113, "title": "The Secret Garden", "ko": "비밀의 화원", "author": "Frances Hodgson Burnett", "year": 1911, "level": 2, "color": "#5d8a3a", "about": "외로운 소녀 메리가 잠긴 정원을 찾아 가꾸며 친구들과 함께 변해 갑니다.", "pages": 0}, {"id": 45, "title": "Anne of Green Gables", "ko": "빨간 머리 앤", "author": "L. M. Montgomery", "year": 1908, "level": 2, "color": "#c8632b", "about": "상상력 넘치는 고아 소녀 앤이 에이번리 마을에서 자라는 이야기. 풍부한 묘사 어휘를 익히기 좋아요.", "pages": 0}, {"id": 120, "title": "Treasure Island", "ko": "보물섬", "author": "Robert Louis Stevenson", "year": 1883, "level": 2, "color": "#1f6f80", "about": "소년 짐 호킨스와 해적 실버의 보물 찾기 모험. 항해·해적 어휘가 많이 나옵니다.", "pages": 0}, {"id": 236, "title": "The Jungle Book", "ko": "정글북", "author": "Rudyard Kipling", "year": 1894, "level": 2, "color": "#7a5a1f", "about": "늑대 무리에서 자란 모글리와 정글 동물들의 이야기를 모은 단편집입니다.", "pages": 0}, {"id": 43, "title": "The Strange Case of Dr. Jekyll and Mr. Hyde", "ko": "지킬 박사와 하이드", "author": "Robert Louis Stevenson", "year": 1886, "level": 3, "color": "#4b3f72", "about": "한 사람 안의 선과 악을 다룬 짧은 미스터리. 짧지만 어휘 수준은 높아요.", "pages": 0}, {"id": 74, "title": "The Adventures of Tom Sawyer", "ko": "톰 소여의 모험", "author": "Mark Twain", "year": 1876, "level": 3, "color": "#9a6b2f", "about": "미시시피 강가 마을의 장난꾸러기 톰의 모험. 19세기 미국 구어체 대화가 많습니다.", "pages": 0}, {"id": 1661, "title": "The Adventures of Sherlock Holmes", "ko": "셜록 홈즈의 모험", "author": "Arthur Conan Doyle", "year": 1892, "level": 3, "color": "#2f4858", "about": "홈즈와 왓슨의 단편 추리 12편. 한 편씩 끊어 읽기 좋아요.", "pages": 0}, {"id": 1342, "title": "Pride and Prejudice", "ko": "오만과 편견", "author": "Jane Austen", "year": 1813, "level": 3, "color": "#8c3b5e", "about": "엘리자베스 베넷과 다아시의 오해와 사랑. 길고 격식 있는 문장에 도전해 보세요.", "pages": 0}];let META_OK=false;
+const BOOKS=[{"id": 11, "title": "Alice's Adventures in Wonderland", "ko": "이상한 나라의 앨리스", "author": "Lewis Carroll", "year": 1865, "level": 1, "color": "#d4477a", "about": "토끼굴에 빠진 앨리스가 말장난과 엉뚱한 인물로 가득한 세계를 헤맵니다. 문장이 짧고 대화가 많아 첫 원서로 좋아요.", "pages": 0, "cat": "novel"}, {"id": 55, "title": "The Wonderful Wizard of Oz", "ko": "오즈의 마법사", "author": "L. Frank Baum", "year": 1900, "level": 1, "color": "#2e9a5c", "about": "회오리바람에 날려 간 도로시가 허수아비, 양철 나무꾼, 사자와 함께 에메랄드 시로 갑니다. 쉬운 어휘로 쓰인 동화예요.", "pages": 0, "cat": "novel"}, {"id": 16, "title": "Peter Pan", "ko": "피터 팬", "author": "J. M. Barrie", "year": 1911, "level": 2, "color": "#3a7bd5", "about": "자라지 않는 소년 피터와 웬디 남매의 네버랜드 모험. 화자의 재치 있는 말투가 매력입니다.", "pages": 0, "cat": "novel"}, {"id": 46, "title": "A Christmas Carol", "ko": "크리스마스 캐럴", "author": "Charles Dickens", "year": 1843, "level": 2, "color": "#b23a3a", "about": "구두쇠 스크루지가 세 유령을 만나 달라지는 이야기. 분량이 짧아 디킨스 입문으로 알맞아요.", "pages": 0, "cat": "novel"}, {"id": 113, "title": "The Secret Garden", "ko": "비밀의 화원", "author": "Frances Hodgson Burnett", "year": 1911, "level": 2, "color": "#5d8a3a", "about": "외로운 소녀 메리가 잠긴 정원을 찾아 가꾸며 친구들과 함께 변해 갑니다.", "pages": 0, "cat": "novel"}, {"id": 45, "title": "Anne of Green Gables", "ko": "빨간 머리 앤", "author": "L. M. Montgomery", "year": 1908, "level": 2, "color": "#c8632b", "about": "상상력 넘치는 고아 소녀 앤이 에이번리 마을에서 자라는 이야기. 풍부한 묘사 어휘를 익히기 좋아요.", "pages": 0, "cat": "novel"}, {"id": 120, "title": "Treasure Island", "ko": "보물섬", "author": "Robert Louis Stevenson", "year": 1883, "level": 2, "color": "#1f6f80", "about": "소년 짐 호킨스와 해적 실버의 보물 찾기 모험. 항해·해적 어휘가 많이 나옵니다.", "pages": 0, "cat": "novel"}, {"id": 236, "title": "The Jungle Book", "ko": "정글북", "author": "Rudyard Kipling", "year": 1894, "level": 2, "color": "#7a5a1f", "about": "늑대 무리에서 자란 모글리와 정글 동물들의 이야기를 모은 단편집입니다.", "pages": 0, "cat": "novel"}, {"id": 43, "title": "The Strange Case of Dr. Jekyll and Mr. Hyde", "ko": "지킬 박사와 하이드", "author": "Robert Louis Stevenson", "year": 1886, "level": 3, "color": "#4b3f72", "about": "한 사람 안의 선과 악을 다룬 짧은 미스터리. 짧지만 어휘 수준은 높아요.", "pages": 0, "cat": "novel"}, {"id": 74, "title": "The Adventures of Tom Sawyer", "ko": "톰 소여의 모험", "author": "Mark Twain", "year": 1876, "level": 3, "color": "#9a6b2f", "about": "미시시피 강가 마을의 장난꾸러기 톰의 모험. 19세기 미국 구어체 대화가 많습니다.", "pages": 0, "cat": "novel"}, {"id": 1661, "title": "The Adventures of Sherlock Holmes", "ko": "셜록 홈즈의 모험", "author": "Arthur Conan Doyle", "year": 1892, "level": 3, "color": "#2f4858", "about": "홈즈와 왓슨의 단편 추리 12편. 한 편씩 끊어 읽기 좋아요.", "pages": 0, "cat": "novel"}, {"id": 1342, "title": "Pride and Prejudice", "ko": "오만과 편견", "author": "Jane Austen", "year": 1813, "level": 3, "color": "#8c3b5e", "about": "엘리자베스 베넷과 다아시의 오해와 사랑. 길고 격식 있는 문장에 도전해 보세요.", "pages": 0, "cat": "novel"}, {"id": 21959, "title": "Letters from a Self-Made Merchant to His Son", "ko": "자수성가한 상인이 아들에게 보낸 편지", "author": "George Horace Lorimer", "year": 1902, "level": 2, "color": "#0f6e6a", "about": "시카고 돼지고기 사업가 아버지가 대학 나온 아들에게 보내는 편지 모음. 영업, 돈, 사람 다루는 법을 유머 있게 풀어 비즈니스 표현이 풍부해요.", "pages": 0, "cat": "biz"}, {"id": 7309, "title": "Business Correspondence: How to Write a Business Letter", "ko": "비즈니스 서신: 비즈니스 편지 쓰는 법", "author": "System Company (편)", "year": 1911, "level": 2, "color": "#30577a", "about": "비즈니스 편지의 구성, 첫 문장, 설득하는 법을 다룬 실무서. 이메일 쓰기에 그대로 쓸 수 있는 표현이 많아요.", "pages": 0, "cat": "biz"}, {"id": 38046, "title": "Business English: A Practice Book", "ko": "비즈니스 영어 연습서", "author": "Rose Buhlig", "year": 1914, "level": 1, "color": "#3f6fb0", "about": "상업 학교용 비즈니스 영어 교재. 문장, 문단, 편지, 광고 문구 연습과 예문으로 이루어져 있어요.", "pages": 0, "cat": "biz"}, {"id": 8581, "title": "The Art of Money Getting", "ko": "돈 버는 기술", "author": "P. T. Barnum", "year": 1880, "level": 2, "color": "#b07a1f", "about": "흥행사 바넘의 강연록. 일, 저축, 신용, 광고에 대한 20가지 원칙을 짧게 정리해 금방 읽어요.", "pages": 0, "cat": "biz"}, {"id": 368, "title": "Acres of Diamonds", "ko": "내 발밑의 다이아몬드", "author": "Russell H. Conwell", "year": 1890, "level": 2, "color": "#6a4c93", "about": "기회는 가까이 있다는 유명한 강연. 말하듯 쓴 문장이라 프레젠테이션 영어 공부에 좋아요.", "pages": 0, "cat": "biz"}, {"id": 6435, "title": "The Principles of Scientific Management", "ko": "과학적 관리법", "author": "Frederick Winslow Taylor", "year": 1911, "level": 3, "color": "#4a5b3c", "about": "현대 경영학의 출발점이 된 책. 효율, 생산성, 관리 같은 경영 핵심 어휘를 익힐 수 있어요.", "pages": 0, "cat": "biz"}];let META_OK=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -197,9 +198,11 @@ $('#cal').addEventListener('click',e=>{const id=e.target.id;if(id==='cprev'){cal
   if(id==='cnext'){calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()}if(id==='go2')location.hash='today'});
 
 /* ---------- library ---------- */
+let CAT='all';try{CAT=localStorage.getItem('eng-reading-cat')||'all'}catch(e){}
 function renderLibrary(){
   $('#wpp').textContent=WPP;renderCal();renderAlarm();
-  $('#shelf').innerHTML=BOOKS.map(b=>{const pct=Math.round(readCount(b.id)/b.pages*100);
+  const cats=[['all','전체'],['novel','고전 소설'],['biz','비즈니스 영어']];$('#cats').innerHTML=cats.map(([k,v])=>`<button class="chip${CAT===k?' done':''}" data-cat="${k}">${v} ${k==='all'?BOOKS.length:BOOKS.filter(b=>b.cat===k).length}권</button>`).join('');
+  $('#shelf').innerHTML=BOOKS.filter(b=>CAT==='all'||b.cat===CAT).map(b=>{const pct=Math.round(readCount(b.id)/b.pages*100);
     return `<button class="spine${S.cur===b.id?' cur':''}" style="--c:${b.color};min-height:${170+Math.min(b.pages,400)/4}px" data-id="${b.id}">
     <span class="lv">${LV[b.level]}</span><b>${esc(b.title)}</b><small>${esc(b.ko)}<br>${esc(b.author)} · ${b.pages}쪽</small>
     ${pct?`<span class="bar"><i style="width:${pct}%"></i></span><small>${pct}% 읽음</small>`:''}</button>`}).join('');
@@ -219,6 +222,7 @@ function renderPlan(){
     <div class="row"><button class="pri" id="go">오늘 읽기 시작</button></div></div>`;
 }
 $('#shelf').addEventListener('click',e=>{const s=e.target.closest('.spine');if(!s)return;S.cur=+s.dataset.id;bs(S.cur);save();renderLibrary();$('#plan').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
+$('#v-library').addEventListener('click',e=>{const c=e.target.closest('[data-cat]');if(!c)return;CAT=c.dataset.cat;try{localStorage.setItem('eng-reading-cat',CAT)}catch(x){}renderLibrary()});
 function setTarget(n){n=Math.max(1,Math.min(50,Math.round(+n||1)));const st=bs(S.cur);st.target=n;save();renderLibrary()}
 $('#plan').addEventListener('change',e=>{if(e.target.id==='tgt')setTarget(e.target.value)});
 $('#plan').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)setTarget(t.dataset.t);if(e.target.id==='go')location.hash='today'});
