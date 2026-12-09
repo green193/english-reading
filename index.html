@@ -14,7 +14,7 @@
    PICTURE: 색이 다른 책등이 늘어선 책장, 고르면 오늘 읽을 지면이 펼쳐짐
    COLOUR and TYPE: 흰 바탕, 제본 청색 주조, 산호색 강조 / 본문 Literata, UI Noto Sans KR
    LAYOUT: 상단 탭, 본문 왼쪽 + 단어 패널 오른쪽, 600px 이하에서 세로로 쌓기 */
-:root{color-scheme:light dark;--bg:light-dark(#fffaf4,#1a1410);--ink:light-dark(#2b1a0e,#f6ece3);--mute:light-dark(#76604f,#bba895);--soft:light-dark(#fff0e0,#2a1f17);--line:light-dark(#f1d9c2,#3d2f24);--blue:light-dark(#c94f08,#ff9a4d);--blueInk:light-dark(#ffffff,#24130a);--coral:light-dark(#2f7d4a,#7bd39a);--bad:light-dark(#c62f3a,#ff7b84);--paper:light-dark(#ffffff,#231a13);--tan1:#ffa94d;--tan2:#f2711c}
+:root{color-scheme:light dark;--bg:light-dark(#fffaf4,#1a1410);--ink:light-dark(#2b1a0e,#f6ece3);--mute:light-dark(#76604f,#bba895);--soft:light-dark(#fff0e0,#2a1f17);--line:light-dark(#f1d9c2,#3d2f24);--blue:#f28500;--blueInk:#2b1205;--coral:light-dark(#2f7d4a,#7bd39a);--bad:light-dark(#c62f3a,#ff7b84);--paper:light-dark(#ffffff,#231a13);--tan1:#f28500;--tan2:#f28500}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -26,13 +26,13 @@ button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{ou
 button:disabled{opacity:.45;cursor:default}
 input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--paper);color:var(--ink)}
 a{color:var(--blue)}
-header{background:linear-gradient(120deg,var(--tan1),var(--tan2) 70%);color:#2b1205;padding:18px max(5vw,16px) 0}
+header{background:#f28500;color:#2b1205;padding:18px max(5vw,16px) 0}
 header h1{font:800 clamp(24px,3.4vw,34px)/1.1 "Noto Sans KR",sans-serif}
 header p{margin:4px 0 14px;font-size:15px;color:#4a230b}
 .logo{display:flex;align-items:center;gap:12px}.logo svg{flex:none;width:clamp(38px,4.6vw,50px);height:auto;filter:drop-shadow(0 2px 3px rgba(80,30,0,.25))}
 header h1 small{display:block;font:700 13px/1.2 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6a2f08;margin-bottom:4px}
 nav a{color:#3a1806}
-#inst button{background:#fff;color:#b44506;border-color:#fff;font-weight:700}
+#inst button{background:#fff;color:#a85c00;border-color:#fff;font-weight:700}
 nav{display:flex;gap:4px;overflow-x:auto}
 nav a{flex:none;color:inherit;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8}
 nav a.on{background:var(--bg);color:var(--ink);opacity:1}
@@ -148,7 +148,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 </head>
 <body>
 <header>
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="36" r="24" fill="#ff8c1a"/><circle cx="32" cy="36" r="24" fill="url(#tg)"/><defs><radialGradient id="tg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffc27a"/><stop offset="1" stop-color="#e5600a" stop-opacity=".9"/></radialGradient></defs><path d="M32 13c0-5 3-8 7-9" stroke="#5a3a12" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 12c6-8 16-7 20-3-5 6-14 7-20 3z" fill="#2f7d4a"/></svg><h1><small>Monica&#39;s Daily English</small>모니카의 매일영어</h1></div><div id="inst"></div></div>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="36" r="24" fill="#ffb347" stroke="#fff" stroke-width="3"/><path d="M32 13c0-5 3-8 7-9" stroke="#5a3a12" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 12c6-8 16-7 20-3-5 6-14 7-20 3z" fill="#2f7d4a"/></svg><h1><small>Monica&#39;s Daily English</small>모니카의 매일영어</h1></div><div id="inst"></div></div>
   <p>저작권이 끝난 영어 고전과 비즈니스 영어 책을 골라, 정한 만큼 읽고, 단어를 챙기세요.</p>
   <nav id="nav"><a href="#library">서재</a><a href="#today">오늘 읽기</a><a href="#speak">말하기</a><a href="#write">쓰기</a><a href="#drill">통역 연습장</a><a href="#words">단어장</a><a href="#log">기록</a></nav>
 </header>
@@ -811,7 +811,7 @@ paintTimer();
 
 /* ---------- desktop app ---------- */
 function drawIcon(px){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
-  g.fillStyle='#f2711c';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();
+  g.fillStyle='#f28500';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();
   const sp=[['#2f7d4a',58,150],['#ffffff',96,176],['#ffd166',134,138],['#8fd3a8',172,160]];
   for(const[col,x,h]of sp){g.fillStyle=col;g.fillRect(x,206-h,32,h);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x,206-h,6,h)}
   g.fillStyle='#ffffff';g.fillRect(44,206,168,10);if(px){const d=document.createElement('canvas');d.width=d.height=px;d.getContext('2d').drawImage(c,0,0,px,px);return d.toDataURL('image/png')}return c.toDataURL('image/png')}
